@@ -2,59 +2,58 @@
   "_comment": "Songs kept for the playlist, one entry per exported track. Times are seconds into the podcast feed audio (YouTube times differ). Optional 'version' marks an alternate cut of the same song (e.g. 'Extended'). Edit with `songcatcher review`.",
   "ep009": [
     {
-      "start": 2920,
-      "end": 2997,
-      "title": "My Name Is Miles B.",
+      "start": 2918.25,
+      "end": 3007,
+      "title": "My name Is Miles B.",
       "note": "Bath bomb rap over Get Real music (YouTube ~50:00-51:35)"
     },
     {
       "start": 2853,
-      "end": 2997,
-      "title": "My Name Is Miles B.",
-      "version": "Extended",
+      "end": 3007,
+      "title": "I'm grateful for my fans / My name Is Miles B.",
       "note": "Includes the 'what are you grateful for' lead-in before the rap"
     }
   ],
   "ep048": [
     {
       "start": 3060,
-      "end": 3081,
-      "title": "Don't You Want to Get Real",
+      "end": 3085,
+      "title": "Don't you want to get real",
       "note": "Lyrics for the Get Real music"
     }
   ],
   "ep075": [
     {
       "start": 1553,
-      "end": 1580,
-      "title": "Hang Up, Santa",
+      "end": 1586.5,
+      "title": "Hang up Santa",
       "note": "Christmas call recap song ('She found out that her sister was cheating...')"
     },
     {
       "start": 2725,
-      "end": 2759,
+      "end": 2757,
       "title": "It's Kissmas",
       "note": "'It's Kissmas, everybody... getting kissed'"
     }
   ],
   "ep111": [
     {
-      "start": 4762,
-      "end": 4800,
-      "title": "Just Got Back From LA",
+      "start": 4757,
+      "end": 4805,
+      "title": "Just got back from LA",
       "note": "'Otis Redding record' bit (YouTube 1:24:20-1:25:00)"
     },
     {
-      "start": 4884,
-      "end": 4925,
-      "title": "Peel Tomatoes",
+      "start": 4881.5,
+      "end": 4928.25,
+      "title": "Peel tomatoes",
       "note": "'Have you ever had a dream' Spotify bit (YouTube 1:26:25-1:27:05)"
     }
   ],
   "ep159": [
     {
       "start": 2273,
-      "end": 2297,
+      "end": 2298,
       "title": "Miles and the Boys",
       "note": "Soundboard track: 'I gotta start singing... Miles and the boys are about to begin'"
     }
