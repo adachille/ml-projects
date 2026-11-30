@@ -141,7 +141,7 @@ class Card {
     const meta = this.el.querySelector(".meta");
     const rap = this.s.rapping_max != null ? ` · song score ${this.s.rapping_max.toFixed(2)}` : "";
     meta.textContent = this.kind === "song"
-      ? `${this.label()} · ${short(this.s.start)}–${short(this.s.end)}`
+      ? `${this.s.track ? "#" + this.s.track + " · " : ""}${this.label()} · ${short(this.s.start)}–${short(this.s.end)}`
       : `${short(this.s.start)} · ${Math.round(this.s.end - this.s.start)}s${rap}`;
     this.el.querySelector(".toggle").textContent = this.open ? "Collapse ▴" : (this.kind === "song" ? "Edit ▾" : "Review ▾");
   }
@@ -200,9 +200,15 @@ class Card {
   renderHead() {
     const head = this.el.querySelector(".head");
     if (this.kind === "song") {
-      head.innerHTML = `<label>Title <input class="title"></label>
+      head.innerHTML = `<label>Track # <input class="track" type="number" min="1" style="width:56px"></label>
+        <label>Title <input class="title"></label>
         <label>Version <input class="version" placeholder="(main)"></label><span class="spacer"></span>
         <button class="dup">Duplicate as new version</button><button class="del danger">Delete</button>`;
+      head.querySelector(".track").value = this.s.track ?? "";
+      head.querySelector(".track").addEventListener("input", (e) => {
+        this.s.track = e.target.value === "" ? null : Math.max(1, Math.round(+e.target.value));
+        this.refreshSummary(); markDirty();
+      });
       head.querySelector(".version").value = this.s.version;
       head.querySelector(".version").addEventListener("input", (e) => { this.s.version = e.target.value; this.refreshSummary(); markDirty(); });
       head.querySelector(".dup").addEventListener("click", () => {
@@ -362,7 +368,9 @@ function loop() { cards.forEach((c) => c.tick()); requestAnimationFrame(loop); }
 
 async function init() {
   const state = await (await fetch("/api/state")).json();
-  state.songs.sort((a, b) => a.slug.localeCompare(b.slug) || a.end - b.end || a.version.localeCompare(b.version));
+  // Same order as the exported playlist: numbered tracks first, then by episode.
+  const tr = (s) => (s.track == null ? Infinity : s.track);
+  state.songs.sort((a, b) => tr(a) - tr(b) || a.slug.localeCompare(b.slug) || a.end - b.end || a.version.localeCompare(b.version));
   for (const s of state.songs) { const c = new Card(s, "song"); cards.push(c); $("songs").appendChild(c.el); }
   for (const s of state.candidates) { const c = new Card(s, "candidate"); cards.push(c); $("queue").appendChild(c.el); }
   rejected = state.rejected;

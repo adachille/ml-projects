@@ -1,7 +1,8 @@
 """The two hand-curated files, plus the candidate queue built from them.
 
-songs.json     {"ep009": [{"start", "end", "title", "version"?, "note"?}, ...]}
-               One entry per exported track; "version" marks alternate cuts.
+songs.json     {"ep009": [{"start", "end", "title", "track"?, "version"?,
+               "note"?}, ...]}  One entry per exported track. "track" sets the
+               playlist position; "version" marks alternate cuts.
 rejected.json  [{"slug", "start", "end", "note"?}, ...]
                Candidates reviewed and rejected, so `find` results that
                overlap them aren't shown again.
@@ -64,6 +65,11 @@ def songs_from_list(songs: list[dict]) -> dict[str, list[dict]]:
         entry: dict[str, Any] = {"start": start, "end": end, "title": title}
         if s.get("version", "").strip():
             entry["version"] = s["version"].strip()
+        if s.get("track") not in (None, ""):
+            track = int(s["track"])
+            if track < 1:
+                raise ValueError(f"{slug} {title}: track number must be 1 or more")
+            entry["track"] = track
         if s.get("note"):
             entry["note"] = s["note"]
         labels.setdefault(slug, []).append(entry)

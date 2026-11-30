@@ -132,22 +132,30 @@ def track_title(label: dict) -> str:
     return f"{label['title']} ({version})" if version else label["title"]
 
 
+def playlist_order(song: tuple[int, dict]) -> tuple:
+    """Sort key: numbered tracks first; then by episode, with versions of a
+    song (which share its end time) together, main cut first."""
+    episode, lab = song
+    track = lab.get("track")
+    return (track is None, track or 0, episode, lab["end"], lab.get("version") or "")
+
+
 def export_playlist(
     labels: dict[str, list[dict]],
     episodes: dict[int, Episode],
     audio_dir: Path,
     out_dir: Path,
 ) -> list[tuple[Track, Path]]:
-    """Rebuild `out_dir` from labels: one track per entry (versions included),
-    ordered by episode then start time."""
+    """Rebuild `out_dir` from labels: one track per entry (versions included).
+    Songs with a "track" number come first in that order; the rest follow in
+    episode order."""
     songs = sorted(
         (
             (int(slug.removeprefix("ep")), lab)
             for slug, labs in labels.items()
             for lab in labs
         ),
-        # Versions of a song share its end time, so they sit together, main first.
-        key=lambda s: (s[0], s[1]["end"], s[1].get("version") or ""),
+        key=playlist_order,
     )
     if out_dir.exists():
         shutil.rmtree(out_dir)

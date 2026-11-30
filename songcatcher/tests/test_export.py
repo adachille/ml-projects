@@ -1,6 +1,6 @@
 import numpy as np
 
-from songcatcher.export import apply_fades, normalize, safe_filename
+from songcatcher.export import apply_fades, normalize, playlist_order, safe_filename
 
 
 def test_fades_ramp_ends_and_keep_middle():
@@ -25,3 +25,18 @@ def test_safe_filename():
     assert safe_filename("Grateful / My Name Is Miles B.") == (
         "Grateful - My Name Is Miles B"
     )
+
+
+def test_playlist_order_numbered_tracks_first_then_episode_order():
+    songs = [
+        (9, {"end": 3007, "title": "a", "track": 2}),
+        (111, {"end": 4800, "title": "b", "track": 1}),
+        (75, {"end": 1580, "title": "new, unnumbered"}),
+        (9, {"end": 2997, "title": "c", "version": "Extended"}),
+        (9, {"end": 2997, "title": "c"}),
+    ]
+    ordered = [
+        s[1]["title"] + (s[1].get("version") or "")
+        for s in sorted(songs, key=playlist_order)
+    ]
+    assert ordered == ["b", "a", "c", "cExtended", "new, unnumbered"]

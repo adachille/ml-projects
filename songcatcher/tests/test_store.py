@@ -70,3 +70,11 @@ def test_pending_candidates_skips_kept_and_rejected(tmp_path, monkeypatch):
     )
     assert [c["start"] for c in pending] == [900, 500]  # best first
     assert pending[0]["slug"] == "ep009"
+
+
+def test_songs_from_list_keeps_track_numbers():
+    labels = store.songs_from_list([song(track="3"), song(slug="ep075", track=None)])
+    assert labels["ep009"][0]["track"] == 3
+    assert "track" not in labels["ep075"][0]
+    with pytest.raises(ValueError):
+        store.songs_from_list([song(track=0)])
