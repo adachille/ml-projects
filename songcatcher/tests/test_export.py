@@ -1,6 +1,15 @@
 import numpy as np
+import soundfile as sf
+from mutagen.id3 import ID3
 
-from songcatcher.export import apply_fades, normalize, playlist_order, safe_filename
+from songcatcher.export import (
+    Track,
+    apply_fades,
+    export_track,
+    normalize,
+    playlist_order,
+    safe_filename,
+)
 
 
 def test_fades_ramp_ends_and_keep_middle():
@@ -40,3 +49,15 @@ def test_playlist_order_numbered_tracks_first_then_episode_order():
         for s in sorted(songs, key=playlist_order)
     ]
     assert ordered == ["b", "a", "c", "cExtended", "new, unnumbered"]
+
+
+def test_export_track_writes_id3v23_with_cover(tmp_path):
+    src = tmp_path / "src.mp3"
+    sf.write(src, np.zeros((44100 * 3, 2), dtype=np.float32), 44100, format="MP3")
+    track = Track(1, "Song / Title", 9, "9: ep", "2022", 0.5, 2.0, src)
+    out = export_track(track, 1, tmp_path, cover=b"\xff\xd8fakejpeg")
+    tags = ID3(out)
+    assert tags.version[:2] == (2, 3)
+    assert tags.getall("APIC")[0].data == b"\xff\xd8fakejpeg"
+    assert str(tags["TIT2"]) == "Song / Title" and str(tags["TRCK"]) == "1/1"
+    assert out.name == "01 - Song - Title.mp3"

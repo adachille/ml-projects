@@ -112,7 +112,10 @@ def export_track(
         )
     )
     tags.add(APIC(encoding=3, mime="image/jpeg", type=3, desc="Cover", data=cover))
-    tags.save(out)
+    # ID3v2.3 rather than mutagen's default v2.4: it's what Spotify, Windows
+    # and most other players read reliably (including embedded artwork).
+    tags.update_to_v23()
+    tags.save(out, v2_version=3)
     return out
 
 
