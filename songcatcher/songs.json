@@ -1,0 +1,62 @@
+{
+  "_comment": "Songs kept for the playlist, one entry per exported track. Times are seconds into the podcast feed audio (YouTube times differ). Optional 'version' marks an alternate cut of the same song (e.g. 'Extended'). Edit with `songcatcher review`.",
+  "ep009": [
+    {
+      "start": 2920,
+      "end": 2997,
+      "title": "My Name Is Miles B.",
+      "note": "Bath bomb rap over Get Real music (YouTube ~50:00-51:35)"
+    },
+    {
+      "start": 2853,
+      "end": 2997,
+      "title": "My Name Is Miles B.",
+      "version": "Extended",
+      "note": "Includes the 'what are you grateful for' lead-in before the rap"
+    }
+  ],
+  "ep048": [
+    {
+      "start": 3060,
+      "end": 3081,
+      "title": "Don't You Want to Get Real",
+      "note": "Lyrics for the Get Real music"
+    }
+  ],
+  "ep075": [
+    {
+      "start": 1553,
+      "end": 1580,
+      "title": "Hang Up, Santa",
+      "note": "Christmas call recap song ('She found out that her sister was cheating...')"
+    },
+    {
+      "start": 2725,
+      "end": 2759,
+      "title": "It's Kissmas",
+      "note": "'It's Kissmas, everybody... getting kissed'"
+    }
+  ],
+  "ep111": [
+    {
+      "start": 4762,
+      "end": 4800,
+      "title": "Just Got Back From LA",
+      "note": "'Otis Redding record' bit (YouTube 1:24:20-1:25:00)"
+    },
+    {
+      "start": 4884,
+      "end": 4925,
+      "title": "Peel Tomatoes",
+      "note": "'Have you ever had a dream' Spotify bit (YouTube 1:26:25-1:27:05)"
+    }
+  ],
+  "ep159": [
+    {
+      "start": 2273,
+      "end": 2297,
+      "title": "Miles and the Boys",
+      "note": "Soundboard track: 'I gotta start singing... Miles and the boys are about to begin'"
+    }
+  ]
+}
