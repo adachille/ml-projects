@@ -1,0 +1,24 @@
+import numpy as np
+
+from songcatcher.export import apply_fades, normalize, safe_filename
+
+
+def test_fades_ramp_ends_and_keep_middle():
+    audio = np.ones((100, 2), dtype=np.float32)
+    out = apply_fades(audio, sr=10, fade_in_s=1.0, fade_out_s=2.0)
+    assert out[0, 0] == 0.0 and out[-1, 1] == 0.0
+    assert np.all(out[10:80] == 1.0)
+    assert np.all(audio == 1.0)  # input untouched
+
+
+def test_normalize_hits_rms_target_unless_peak_limited():
+    quiet = np.full(1000, 0.01, dtype=np.float32)
+    out = normalize(quiet, target_rms_db=-20, peak_db=0)
+    assert abs(np.sqrt(np.mean(out**2)) - 0.1) < 1e-4
+    spiky = np.zeros(1000, dtype=np.float32)
+    spiky[0] = 0.5
+    assert abs(np.max(np.abs(normalize(spiky, -6, -1))) - 10 ** (-1 / 20)) < 1e-4
+
+
+def test_safe_filename():
+    assert safe_filename("Don't You Want/Get Real?") == "Don't You WantGet Real"
