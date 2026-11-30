@@ -1,0 +1,388 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Perfect Person songs: review</title>
+<style>
+  body{font:14px/1.45 -apple-system,system-ui,sans-serif;margin:0;background:#f6f6f7;color:#1d1d1f}
+  header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #e2e2e2;
+    padding:10px 24px;display:flex;align-items:center;gap:16px}
+  header h1{font-size:18px;margin:0;flex:1}
+  #status{color:#666;font-size:13px}
+  #status.dirty{color:#b25b00}#status.err{color:#c0392b}#status.ok{color:#1b6b34}
+  main{max-width:1050px;margin:0 auto;padding:0 24px 80px}
+  h2{font-size:16px;margin:26px 0 4px}h2 small{color:#777;font-weight:normal}
+  .help{color:#555;font-size:13px;margin:12px 0 0}
+  .empty{color:#888;font-style:italic;margin:8px 0}
+  .card{background:#fff;border:1px solid #e2e2e2;border-radius:10px;padding:12px 16px;margin:12px 0}
+  .card.candidate{border-left:4px solid #f0b429}
+  .summary{display:flex;align-items:center;gap:12px;cursor:pointer}
+  .summary .ep{font-weight:600;flex:1}
+  .summary .meta{color:#666;font-size:13px;font-variant-numeric:tabular-nums}
+  .head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:10px 0 8px}
+  .head input{font:inherit;padding:4px 6px;border:1px solid #ccc;border-radius:6px}
+  .head .title{width:260px}.head .version{width:120px}.head .spacer{flex:1}
+  button{font:inherit;font-size:13px;padding:4px 10px;border-radius:6px;border:1px solid #c8c8c8;
+    background:#fff;cursor:pointer}
+  button:hover{background:#f0f0f0}
+  button.primary{background:#1d4fa8;border-color:#1d4fa8;color:#fff}
+  button.primary:hover{background:#173f86}
+  button.keep{background:#1b6b34;border-color:#1b6b34;color:#fff}
+  button.danger{color:#b3261e}
+  canvas{width:100%;height:84px;display:block;border-radius:6px;background:#fafafa;cursor:crosshair}
+  .winctl{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#777;margin:4px 0 6px}
+  audio{width:100%;height:36px}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}
+  .row b{width:42px}.row .t{font-variant-numeric:tabular-nums;width:86px;font-weight:600}
+  .row .sep{width:10px}.dur{color:#555;margin-left:8px}
+  details.tx-wrap{margin-top:8px}summary{cursor:pointer;color:#555;font-size:13px}
+  .tx{max-height:230px;overflow:auto;font-size:13px;border:1px solid #eee;border-radius:6px;padding:4px 0;margin-top:6px}
+  .line{padding:2px 10px;cursor:pointer;display:flex;gap:10px}
+  .line:hover{background:#f2f5fb}
+  .line .ts{color:#888;font-variant-numeric:tabular-nums;flex:none;width:58px}
+  .line.sel{background:#eaf1ff}.line.now{background:#fff3cd}
+  .legend{font-size:12px;color:#777}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+  #rejected .rej{display:flex;gap:12px;align-items:center;padding:4px 0;border-bottom:1px solid #eee;font-size:13px}
+  #rejected .rej span{flex:1}
+</style>
+
+<header>
+  <h1>Perfect Person songs</h1>
+  <span id="status">Loading…</span>
+  <button id="save" class="primary">Save &amp; re-export</button>
+</header>
+<main>
+  <p class="help">
+    <b>Click</b> the strip to jump there, <b>drag</b> the blue edges to move the start/end, or use the
+    buttons; click a transcript line to jump to it. For candidates, give the song a title and hit
+    <b>Keep</b>, or <b>Reject</b> it. “Duplicate as new version” makes an alternate cut (e.g. Extended).
+    Nothing is written until <b>Save &amp; re-export</b>, which updates songs.json / rejected.json and
+    rebuilds the playlist.
+    <span class="legend"><i style="background:#c9ccd3"></i>loudness
+    <i style="background:#e8789a"></i>music detected <i style="background:#9db8f0"></i>selection</span>
+  </p>
+  <h2>Songs <small id="nsongs"></small></h2>
+  <div id="songs"></div>
+  <h2>To review <small id="nqueue"></small></h2>
+  <div id="queue"></div>
+  <details id="rejected"><summary><h2 style="display:inline">Rejected <small id="nrej"></small></h2></summary>
+    <div id="rejlist"></div></details>
+</main>
+
+<script>
+const fmt = (t) => {
+  t = Math.max(0, t);
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+  return `${h}:${String(m).padStart(2, "0")}:${s.toFixed(1).padStart(4, "0")}`;
+};
+const short = (t) => fmt(t).replace(/^0:/, "").replace(/\.\d$/, "");
+const $ = (id) => document.getElementById(id);
+const cards = [];      // song + candidate cards
+let rejected = [];     // {slug, start, end, note, episode_title, ...}
+let dirty = false;
+
+function setStatus(text, cls = "") { $("status").textContent = text; $("status").className = cls; }
+function markDirty() { dirty = true; setStatus("Unsaved changes", "dirty"); updateCounts(); }
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+function updateCounts() {
+  const n = (k) => cards.filter((c) => c.kind === k).length;
+  $("nsongs").textContent = `(${n("song")})`;
+  $("nqueue").textContent = `(${n("candidate")})`;
+  $("nrej").textContent = `(${rejected.length})`;
+  for (const [id, k, msg] of [["songs", "song", "No songs yet."], ["queue", "candidate", "Nothing left to review. Run `songcatcher find` on more episodes to get new candidates."]]) {
+    let e = $(id).querySelector(".empty");
+    if (!n(k)) { if (!e) { e = document.createElement("p"); e.className = "empty"; e.textContent = msg; $(id).appendChild(e); } }
+    else if (e) e.remove();
+  }
+}
+
+function renderRejected() {
+  const list = $("rejlist");
+  list.innerHTML = "";
+  rejected.forEach((r, i) => {
+    const d = document.createElement("div");
+    d.className = "rej";
+    d.innerHTML = `<span></span><button>Restore to review</button>`;
+    d.firstChild.textContent = `${r.episode_title} · ${short(r.start)}–${short(r.end)}${r.note ? " · " + r.note : ""}`;
+    d.lastChild.addEventListener("click", () => {
+      rejected.splice(i, 1);
+      const c = new Card({ ...r, title: "", version: "" }, "candidate");
+      cards.push(c); $("queue").prepend(c.el); c.expand();
+      renderRejected(); markDirty();
+    });
+    list.appendChild(d);
+  });
+  updateCounts();
+}
+
+class Card {
+  constructor(song, kind) {
+    this.s = { version: "", note: "", title: "", ...song };
+    this.kind = kind;
+    this.features = null; this.segments = []; this.stopAt = null; this.built = false;
+    const pad = this.s.version ? 60 : 120;
+    this.winStart = Math.max(0, Math.floor(this.s.start - pad));
+    this.winEnd = Math.ceil(this.s.end + 60);
+    if (this.s.duration) this.winEnd = Math.min(this.winEnd, this.s.duration);
+    this.el = document.createElement("div");
+    this.el.className = "card " + kind;
+    this.el.innerHTML = `<div class="summary"><span class="ep"></span><span class="meta"></span>
+      <button class="toggle">Review ▾</button></div><div class="body"></div>`;
+    this.el.querySelector(".ep").textContent = this.s.episode_title;
+    this.el.querySelector(".summary").addEventListener("click", (e) => { if (!this.built || e.target.classList.contains("toggle")) this.toggle(); });
+    this.refreshSummary();
+    if (kind === "song") this.expand();
+  }
+
+  label() { return this.s.title + (this.s.version ? ` (${this.s.version})` : ""); }
+  now() { return this.winStart + (this.audio ? this.audio.currentTime || 0 : 0); }
+
+  refreshSummary() {
+    const meta = this.el.querySelector(".meta");
+    const rap = this.s.rapping_max != null ? ` · song score ${this.s.rapping_max.toFixed(2)}` : "";
+    meta.textContent = this.kind === "song"
+      ? `${this.label()} · ${short(this.s.start)}–${short(this.s.end)}`
+      : `${short(this.s.start)} · ${Math.round(this.s.end - this.s.start)}s${rap}`;
+    this.el.querySelector(".toggle").textContent = this.open ? "Collapse ▴" : (this.kind === "song" ? "Edit ▾" : "Review ▾");
+  }
+
+  toggle() { this.open ? this.collapse() : this.expand(); }
+  collapse() { this.open = false; this.el.querySelector(".body").style.display = "none"; if (this.audio) this.audio.pause(); this.refreshSummary(); }
+  expand() {
+    this.open = true;
+    if (!this.built) { this.build(); this.loadWindow(); }
+    this.el.querySelector(".body").style.display = "";
+    this.refreshSummary();
+  }
+
+  build() {
+    this.built = true;
+    const body = this.el.querySelector(".body");
+    body.innerHTML = `
+      <div class="head"></div>
+      <canvas></canvas>
+      <div class="winctl"><button class="earlier">◀ Show 60s earlier</button><span class="wininfo"></span>
+        <button class="later">Show 60s later ▶</button></div>
+      <audio controls preload="auto"></audio>
+      <div class="row"><b>Start</b><span class="t st"></span>
+        <button data-k="start" data-d="-1">−1s</button><button data-k="start" data-d="-0.25">−¼s</button>
+        <button data-k="start" data-d="0.25">+¼s</button><button data-k="start" data-d="1">+1s</button>
+        <span class="sep"></span><button class="setstart">Set to playhead</button>
+        <button class="playstart">▶ Play from start</button></div>
+      <div class="row"><b>End</b><span class="t en"></span>
+        <button data-k="end" data-d="-1">−1s</button><button data-k="end" data-d="-0.25">−¼s</button>
+        <button data-k="end" data-d="0.25">+¼s</button><button data-k="end" data-d="1">+1s</button>
+        <span class="sep"></span><button class="setend">Set to playhead</button>
+        <button class="playend">▶ Play last 5s</button></div>
+      <div class="row"><button class="preview primary">▶ Preview selection</button>
+        <button class="stop">■ Stop</button><span class="dur"></span></div>
+      <details class="tx-wrap" open><summary>Transcript</summary><div class="tx">Loading…</div></details>`;
+    const q = (sel) => body.querySelector(sel);
+    this.canvas = q("canvas"); this.audio = q("audio"); this.tx = q(".tx");
+    body.querySelectorAll("button[data-k]").forEach((b) =>
+      b.addEventListener("click", () => this.setBound(b.dataset.k, this.s[b.dataset.k] + +b.dataset.d)));
+    q(".setstart").addEventListener("click", () => this.setBound("start", this.now()));
+    q(".setend").addEventListener("click", () => this.setBound("end", this.now()));
+    q(".playstart").addEventListener("click", () => this.playFrom(this.s.start, null));
+    q(".playend").addEventListener("click", () => this.playFrom(this.s.end - 5, this.s.end));
+    q(".preview").addEventListener("click", () => this.playFrom(this.s.start, this.s.end));
+    q(".stop").addEventListener("click", () => { this.audio.pause(); this.stopAt = null; });
+    q(".earlier").addEventListener("click", () => { this.winStart = Math.max(0, this.winStart - 60); this.loadWindow(); });
+    q(".later").addEventListener("click", () => {
+      this.winEnd += 60; if (this.s.duration) this.winEnd = Math.min(this.winEnd, this.s.duration); this.loadWindow();
+    });
+    this.audio.addEventListener("play", () => cards.forEach((c) => c !== this && c.audio && c.audio.pause()));
+    this.renderHead();
+    this.setupCanvas();
+    this.refresh();
+  }
+
+  renderHead() {
+    const head = this.el.querySelector(".head");
+    if (this.kind === "song") {
+      head.innerHTML = `<label>Title <input class="title"></label>
+        <label>Version <input class="version" placeholder="(main)"></label><span class="spacer"></span>
+        <button class="dup">Duplicate as new version</button><button class="del danger">Delete</button>`;
+      head.querySelector(".version").value = this.s.version;
+      head.querySelector(".version").addEventListener("input", (e) => { this.s.version = e.target.value; this.refreshSummary(); markDirty(); });
+      head.querySelector(".dup").addEventListener("click", () => {
+        const copy = new Card({ ...this.s, version: this.s.version ? this.s.version + " 2" : "Extended" }, "song");
+        this.el.after(copy.el); cards.splice(cards.indexOf(this) + 1, 0, copy);
+        copy.el.scrollIntoView({ behavior: "smooth", block: "center" }); markDirty();
+      });
+      head.querySelector(".del").addEventListener("click", () => {
+        if (!confirm(`Remove “${this.label()}” from the playlist?`)) return;
+        this.remove();
+        // Remember it as rejected so `find` doesn't offer it again, unless
+        // another version of the same song is still kept.
+        if (!cards.some((c) => c.kind === "song" && c.s.slug === this.s.slug && c.s.start < this.s.end && this.s.start < c.s.end))
+          rejected.push({ ...this.s, note: `deleted song: ${this.label()}` });
+        renderRejected(); markDirty();
+      });
+    } else {
+      head.innerHTML = `<label>Title <input class="title" placeholder="Name it to keep it"></label>
+        <span class="spacer"></span><button class="keep">✓ Keep as song</button><button class="rej danger">✕ Reject</button>`;
+      head.querySelector(".keep").addEventListener("click", () => {
+        if (!this.s.title.trim()) { head.querySelector(".title").focus(); setStatus("Give the song a title before keeping it", "err"); return; }
+        this.kind = "song"; this.el.className = "card song";
+        $("songs").appendChild(this.el); this.renderHead(); this.refreshSummary(); markDirty();
+      });
+      head.querySelector(".rej").addEventListener("click", () => {
+        this.remove();
+        rejected.push({ slug: this.s.slug, start: this.s.start, end: this.s.end, episode_title: this.s.episode_title });
+        renderRejected(); markDirty();
+      });
+    }
+    const title = head.querySelector(".title");
+    title.value = this.s.title;
+    title.addEventListener("input", (e) => { this.s.title = e.target.value; this.refreshSummary(); markDirty(); });
+  }
+
+  remove() { if (this.audio) this.audio.pause(); this.el.remove(); cards.splice(cards.indexOf(this), 1); }
+
+  loadWindow() {
+    const qs = `slug=${this.s.slug}&start=${this.winStart}&end=${this.winEnd}`;
+    this.audio.src = `/api/audio?${qs}`;
+    this.features = null;
+    fetch(`/api/window?${qs}`).then((r) => r.json()).then((f) => { this.features = f; this.draw(); });
+    this.tx.textContent = "Loading transcript… (about 10s the first time)";
+    fetch(`/api/transcript?${qs}`).then((r) => r.json())
+      .then((d) => { this.segments = d.segments || []; this.renderTranscript(); })
+      .catch(() => (this.tx.textContent = "Transcript unavailable"));
+    this.refresh();
+  }
+
+  setBound(which, t) {
+    t = Math.round(t * 4) / 4;
+    if (which === "start") t = Math.max(0, Math.min(t, this.s.end - 0.5));
+    else t = Math.max(t, this.s.start + 0.5);
+    this.s[which] = t;
+    markDirty(); this.refreshSummary();
+    // Keep the selection inside the loaded window with some room around it.
+    if (this.s.start < this.winStart + 2) { this.winStart = Math.max(0, Math.floor(this.s.start - 30)); this.loadWindow(); }
+    else if (this.s.end > this.winEnd - 2) { this.winEnd = Math.ceil(this.s.end + 30); this.loadWindow(); }
+    else this.refresh();
+  }
+
+  playFrom(t, stopAt) {
+    const go = () => { this.audio.currentTime = Math.max(0, t - this.winStart); this.stopAt = stopAt; this.audio.play(); };
+    if (this.audio.readyState >= 1) go(); else this.audio.addEventListener("loadedmetadata", go, { once: true });
+  }
+
+  refresh() {
+    if (!this.built) return;
+    const q = (sel) => this.el.querySelector(sel);
+    q(".st").textContent = fmt(this.s.start);
+    q(".en").textContent = fmt(this.s.end);
+    q(".dur").textContent = `Selection: ${(this.s.end - this.s.start).toFixed(1)}s`;
+    q(".wininfo").textContent = `Showing ${short(this.winStart)} – ${short(this.winEnd)} of the episode`;
+    this.draw(); this.renderTranscript();
+  }
+
+  renderTranscript() {
+    if (!this.segments.length) return;
+    this.tx.innerHTML = "";
+    for (const seg of this.segments) {
+      const d = document.createElement("div");
+      d.className = "line"; d.dataset.start = seg.start; d.dataset.end = seg.end;
+      if (seg.end > this.s.start && seg.start < this.s.end) d.classList.add("sel");
+      d.innerHTML = `<span class="ts">${short(seg.start)}</span><span></span>`;
+      d.lastChild.textContent = seg.text;
+      d.addEventListener("click", () => this.playFrom(seg.start, null));
+      this.tx.appendChild(d);
+    }
+  }
+
+  tToX(t, W) { return ((t - this.winStart) / (this.winEnd - this.winStart)) * W; }
+  xToT(x, W) { return this.winStart + (x / W) * (this.winEnd - this.winStart); }
+
+  setupCanvas() {
+    let drag = null;
+    const pos = (e) => { const r = this.canvas.getBoundingClientRect(); return { x: e.clientX - r.left, W: r.width }; };
+    this.canvas.addEventListener("mousedown", (e) => {
+      const { x, W } = pos(e);
+      if (Math.abs(x - this.tToX(this.s.start, W)) < 8) drag = "start";
+      else if (Math.abs(x - this.tToX(this.s.end, W)) < 8) drag = "end";
+      else this.playFrom(this.xToT(x, W), null);
+    });
+    window.addEventListener("mousemove", (e) => {
+      const { x, W } = pos(e);
+      if (drag) {
+        const t = Math.round(this.xToT(Math.max(0, Math.min(W, x)), W) * 4) / 4;
+        if (drag === "start") this.s.start = Math.min(t, this.s.end - 0.5);
+        else this.s.end = Math.max(t, this.s.start + 0.5);
+        markDirty(); this.refreshSummary(); this.refresh();
+      } else if (e.target === this.canvas) {
+        const near = [this.s.start, this.s.end].some((t) => Math.abs(this.tToX(t, W) - x) < 8);
+        this.canvas.style.cursor = near ? "ew-resize" : "crosshair";
+      }
+    });
+    window.addEventListener("mouseup", () => (drag = null));
+    new ResizeObserver(() => this.draw()).observe(this.canvas);
+  }
+
+  draw() {
+    if (!this.built) return;
+    const c = this.canvas, dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+    if (!W) return;
+    if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+    const g = c.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    const sx = this.tToX(this.s.start, W), ex = this.tToX(this.s.end, W);
+    g.fillStyle = "rgba(157,184,240,.35)"; g.fillRect(sx, 0, ex - sx, H);
+    const f = this.features;
+    if (f) {
+      const bw = W / f.envelope.length;
+      g.fillStyle = "#c9ccd3";
+      f.envelope.forEach((v, i) => { const h = v * (H - 6); g.fillRect(i * bw, (H - h) / 2, Math.max(1, bw - 0.3), h); });
+      if (f.music.length) {
+        const mb = W / f.music.length;
+        g.beginPath(); g.moveTo(0, H);
+        f.music.forEach((v, i) => g.lineTo(i * mb, H - Math.min(1, v / 0.6) * (H * 0.45)));
+        g.lineTo(W, H); g.closePath(); g.fillStyle = "rgba(232,120,154,.35)"; g.fill();
+      }
+    } else { g.fillStyle = "#999"; g.font = "12px system-ui"; g.fillText("Loading audio…", 10, H / 2); }
+    g.fillStyle = "#1d4fa8"; [sx, ex].forEach((x) => g.fillRect(x - 1.5, 0, 3, H));
+    g.font = "11px system-ui";
+    g.fillText(short(this.s.start), Math.min(Math.max(2, sx + 4), W - 50), 12);
+    g.fillText(short(this.s.end), Math.min(Math.max(2, ex + 4), W - 50), H - 4);
+    g.fillStyle = "#d63031"; g.fillRect(this.tToX(this.now(), W) - 1, 0, 2, H);
+  }
+
+  tick() {
+    if (!this.audio || this.audio.paused) return;
+    if (this.stopAt !== null && this.now() >= this.stopAt) { this.audio.pause(); this.stopAt = null; }
+    this.draw();
+    const t = this.now();
+    this.tx.querySelectorAll(".line").forEach((d) => d.classList.toggle("now", t >= +d.dataset.start && t < +d.dataset.end));
+  }
+}
+
+function loop() { cards.forEach((c) => c.tick()); requestAnimationFrame(loop); }
+
+async function init() {
+  const state = await (await fetch("/api/state")).json();
+  state.songs.sort((a, b) => a.slug.localeCompare(b.slug) || a.end - b.end || a.version.localeCompare(b.version));
+  for (const s of state.songs) { const c = new Card(s, "song"); cards.push(c); $("songs").appendChild(c.el); }
+  for (const s of state.candidates) { const c = new Card(s, "candidate"); cards.push(c); $("queue").appendChild(c.el); }
+  rejected = state.rejected;
+  renderRejected();
+  setStatus(`${state.songs.length} songs · ${state.candidates.length} to review`);
+  requestAnimationFrame(loop);
+}
+
+$("save").addEventListener("click", async () => {
+  setStatus("Saving and re-exporting…");
+  const songs = cards.filter((c) => c.kind === "song").map((c) => ({ ...c.s }));
+  try {
+    const r = await fetch("/api/save", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ songs, rejected }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.statusText);
+    dirty = false;
+    setStatus(`Saved ✓ Playlist rebuilt with ${d.files.length} tracks`, "ok");
+  } catch (e) { setStatus("Save failed: " + e.message, "err"); }
+});
+
+init();
+</script>
