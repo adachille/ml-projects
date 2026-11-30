@@ -1,4 +1,9 @@
-from songcatcher.feed import parse_duration, parse_episode_number, parse_feed
+from songcatcher.feed import (
+    parse_cover_url,
+    parse_duration,
+    parse_episode_number,
+    parse_feed,
+)
 
 FEED = b"""<?xml version="1.0"?>
 <rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>
@@ -44,3 +49,13 @@ def test_parse_duration():
 def test_parse_episode_number_uses_title_only():
     assert parse_episode_number("12: foo") == 12
     assert parse_episode_number("Welcome To Perfection: Show Trailer") is None
+
+
+def test_parse_cover_url():
+    xml = (
+        b'<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel>'
+        b"<image><url>https://x/rss.jpg</url></image>"
+        b'<itunes:image href="https://x/itunes.jpg"/></channel></rss>'
+    )
+    assert parse_cover_url(xml) == "https://x/itunes.jpg"
+    assert parse_cover_url(FEED) is None

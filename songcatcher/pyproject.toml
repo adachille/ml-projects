@@ -12,6 +12,7 @@ dependencies = [
     "tqdm",
     "mlx-whisper>=0.4.3 ; platform_machine == 'arm64' and sys_platform == 'darwin'",
     "mutagen>=1.48.1",
+    "pillow>=13.0.0",
 ]
 
 [project.optional-dependencies]

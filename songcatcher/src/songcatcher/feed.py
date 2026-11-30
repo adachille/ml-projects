@@ -82,6 +82,17 @@ def parse_feed(xml_bytes: bytes) -> list[Episode]:
     return episodes
 
 
+def parse_cover_url(xml_bytes: bytes) -> str | None:
+    """The show's artwork: <itunes:image href> or the RSS <image><url>."""
+    channel = ET.fromstring(xml_bytes).find("channel")
+    if channel is None:
+        return None
+    itunes = channel.find("itunes:image", ITUNES_NS)
+    if itunes is not None and itunes.get("href"):
+        return itunes.get("href")
+    return channel.findtext("image/url") or None
+
+
 def fetch_feed(cache_path: Path, url: str = FEED_URL, refresh: bool = False) -> bytes:
     if cache_path.exists() and not refresh:
         return cache_path.read_bytes()

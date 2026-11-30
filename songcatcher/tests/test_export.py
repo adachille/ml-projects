@@ -21,4 +21,7 @@ def test_normalize_hits_rms_target_unless_peak_limited():
 
 
 def test_safe_filename():
-    assert safe_filename("Don't You Want/Get Real?") == "Don't You WantGet Real"
+    assert safe_filename("Don't You Want Get Real?") == "Don't You Want Get Real"
+    assert safe_filename("Grateful / My Name Is Miles B.") == (
+        "Grateful - My Name Is Miles B"
+    )

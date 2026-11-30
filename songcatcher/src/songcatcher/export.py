@@ -1,16 +1,19 @@
-"""Export confirmed songs (labels.json) as a tagged MP3 playlist."""
+"""Export kept songs (songs.json) as a tagged MP3 playlist."""
 
+import io
 import re
 import shutil
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from matplotlib.figure import Figure
 from mutagen.id3 import APIC, COMM, ID3, TALB, TDRC, TIT2, TPE1, TPE2, TRCK
+from PIL import Image
 
-from songcatcher.feed import Episode
+from songcatcher import paths
+from songcatcher.feed import USER_AGENT, Episode, fetch_feed, parse_cover_url
 
 ALBUM = "Perfect Person Songs"
 ARTIST = "Miles Bonsignore"
@@ -57,35 +60,24 @@ def normalize(
 
 
 def safe_filename(text: str) -> str:
+    text = re.sub(r"\s*/\s*", " - ", text)
     return re.sub(r"[^\w\s.,'&()!-]", "", text).strip().rstrip(".")
 
 
-def make_cover(path: Path) -> Path:
-    fig = Figure(figsize=(6, 6), dpi=100)
-    fig.patch.set_facecolor("#f6c1d0")
-    fig.text(
-        0.5,
-        0.58,
-        "Perfect\nPerson",
-        ha="center",
-        va="center",
-        fontsize=58,
-        fontweight="bold",
-        color="#2b1a33",
-        linespacing=0.9,
-    )
-    fig.text(
-        0.5,
-        0.25,
-        "the songs",
-        ha="center",
-        va="center",
-        fontsize=30,
-        style="italic",
-        color="#2b1a33",
-    )
-    fig.savefig(path, facecolor=fig.get_facecolor())
-    return path
+def podcast_cover(size: int = 1000) -> bytes:
+    """The show's cover art from the RSS feed, resized to `size` px JPEG (it's
+    embedded in every MP3, so keep it small). Cached in data/cover.jpg."""
+    if not paths.COVER_FILE.exists():
+        url = parse_cover_url(fetch_feed(paths.FEED_CACHE))
+        if not url:
+            raise RuntimeError("The podcast feed has no cover image")
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            image = Image.open(io.BytesIO(resp.read())).convert("RGB")
+        image.thumbnail((size, size))
+        paths.COVER_FILE.parent.mkdir(parents=True, exist_ok=True)
+        image.save(paths.COVER_FILE, "JPEG", quality=90)
+    return paths.COVER_FILE.read_bytes()
 
 
 def export_track(
@@ -119,7 +111,7 @@ def export_track(
             f"at {hh}:{mm:02d}:{ss:02d}",
         )
     )
-    tags.add(APIC(encoding=3, mime="image/png", type=3, desc="Cover", data=cover))
+    tags.add(APIC(encoding=3, mime="image/jpeg", type=3, desc="Cover", data=cover))
     tags.save(out)
     return out
 
@@ -160,7 +152,8 @@ def export_playlist(
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True)
-    cover = make_cover(out_dir / "cover.png").read_bytes()
+    cover = podcast_cover()
+    (out_dir / "cover.jpg").write_bytes(cover)
     exported = []
     for i, (num, lab) in enumerate(songs, start=1):
         ep = episodes[num]
