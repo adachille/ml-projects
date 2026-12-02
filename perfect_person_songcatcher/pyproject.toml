@@ -1,5 +1,5 @@
 [project]
-name = "songcatcher"
+name = "perfect-person-songcatcher"
 version = "0.1.0"
 description = "Find and extract the songs Miles sings on the Perfect Person podcast"
 requires-python = ">=3.12"
@@ -29,6 +29,10 @@ songcatcher = "songcatcher.cli:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+# The import package (and CLI) is `songcatcher`, not the project name.
+packages = ["src/songcatcher"]
 
 [tool.ruff]
 line-length = 88

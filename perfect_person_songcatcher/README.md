@@ -1,7 +1,7 @@
-# songcatcher
+# Perfect Person songcatcher
 
 Find the little songs Miles sings on the *Perfect Person* podcast and turn
-them into a playlist.
+them into a playlist. The command is `songcatcher`.
 
 Episodes come from the public RSS feed (`rss.art19.com/perfect-person`).
 Everything runs locally. The clips are for personal listening only, so don't

@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        project: [chessmate, songcatcher]
+        project: [chessmate, perfect_person_songcatcher]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v4
