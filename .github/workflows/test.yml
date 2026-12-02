@@ -9,10 +9,13 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [chessmate, perfect_person_songcatcher]
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v4
       - name: Install dependencies
-        run: uv sync --project chessmate --extra dev
+        run: uv sync --project ${{ matrix.project }} --extra dev
       - name: Run tests
-        run: uv run --project chessmate pytest chessmate/tests
+        run: uv run --project ${{ matrix.project }} pytest ${{ matrix.project }}/tests
