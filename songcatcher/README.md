@@ -83,8 +83,11 @@ different offset in each episode.
 4. Candidates are ranked by the Rapping score. The songs found so far all
    score highest.
 
-On the full catalog this gives ~85 candidates from 229 episodes, and all the
-confirmed songs are among them.
+On the full catalog this gives ~85 candidates from 229 episodes. It catches
+every song sung over a backing track, but **not a cappella songs**: with no
+music playing, the detector has nothing to fire on (e.g. the ep180 elf rap).
+Those have to be added by hand. Add an entry to `songs.json`, then fine-tune it
+in `songcatcher review`.
 
 Whisper (`mlx-whisper`) needs Apple Silicon. Don't run two GPU jobs at once:
 Whisper (MLX) and the scorer (torch MPS) can hang each other, so `find`
