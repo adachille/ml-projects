@@ -11,6 +11,7 @@ and rejected.json, then rebuilds the playlist folder.
   POST /api/save          {"songs": [...], "rejected": [...]}
 """
 
+import functools
 import json
 import re
 import threading
@@ -32,6 +33,24 @@ from songcatcher.transcribe import load_audio_16k, transcribe_audio
 PAGE = Path(__file__).with_name("review.html")
 MAX_WINDOW_S = 15 * 60
 _gpu_lock = threading.Lock()  # one Whisper (MLX) job at a time
+
+
+@functools.cache
+def _file_duration(path: Path) -> float:
+    return float(sf.info(path).duration)
+
+
+def audio_duration(slug: str) -> float | None:
+    """Real length of the downloaded audio. The feed's itunes:duration can be
+    stale (ep232 says 71.6 min; the file is 80.8), which would cut off the end."""
+    src = paths.AUDIO_DIR / f"{slug}.mp3"
+    if not store.SLUG_RE.match(slug) or not src.exists():
+        return None
+    return _file_duration(src)
+
+
+def episode_duration(slug: str, ep: Episode | None) -> float | None:
+    return audio_duration(slug) or (ep.duration_s if ep else None)
 
 
 def window_bounds(slug: str, start: float, end: float, max_s: float) -> tuple:
@@ -101,7 +120,11 @@ def window_transcript(slug: str, start: int, end: int) -> list[dict]:
 def build_state(episodes: dict[int, Episode]) -> dict:
     def info(slug: str) -> dict:
         ep = episodes[int(slug.removeprefix("ep"))]
-        return {"slug": slug, "episode_title": ep.title, "duration": ep.duration_s}
+        return {
+            "slug": slug,
+            "episode_title": ep.title,
+            "duration": episode_duration(slug, ep),
+        }
 
     songs = store.load_songs()
     rejected = store.load_rejected()
@@ -136,7 +159,7 @@ class ReviewHandler(BaseHTTPRequestHandler):
         q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
         slug = q.get("slug", "")
         ep = self.episodes.get(int(slug.removeprefix("ep") or 0)) if slug else None
-        max_s = (ep.duration_s or 10**6) if ep else 10**6
+        max_s = episode_duration(slug, ep) or 10**6
         return (slug, *window_bounds(slug, float(q["start"]), float(q["end"]), max_s))
 
     def do_GET(self) -> None:
