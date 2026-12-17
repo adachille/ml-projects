@@ -60,7 +60,9 @@ into Spotify (Local Files) or Apple Music.
 
 Episode numbers come from the title ("9: We Got Too Stoned..."). The feed's
 `itunes:episode` tag is unreliable: it numbers the trailer as 1 and swaps
-152/153. Times are in the feed audio, which differs from YouTube by a
+152/153. Its `itunes:duration` can also be stale (ep232 says 71.6 min; the
+audio is 80.8), so `review` uses the downloaded file's real length. Times are
+in the feed audio, which differs from YouTube by a
 different offset in each episode.
 
 ## How `find` works
