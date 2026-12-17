@@ -12,7 +12,7 @@
       "start": 2853,
       "end": 3007,
       "title": "I'm grateful for my fans / My name Is Miles B.",
-      "track": 7,
+      "track": 10,
       "note": "Includes the 'what are you grateful for' lead-in before the rap"
     }
   ],
@@ -21,7 +21,7 @@
       "start": 3060,
       "end": 3085,
       "title": "Don't you want to get real",
-      "track": 6,
+      "track": 9,
       "note": "Lyrics for the Get Real music"
     }
   ],
@@ -30,14 +30,14 @@
       "start": 1553,
       "end": 1586.5,
       "title": "Hang up Santa",
-      "track": 4,
+      "track": 6,
       "note": "Christmas call recap song ('She found out that her sister was cheating...')"
     },
     {
       "start": 2725,
       "end": 2757,
       "title": "It's Kissmas",
-      "track": 5,
+      "track": 4,
       "note": "'It's Kissmas, everybody... getting kissed'"
     }
   ],
@@ -45,14 +45,14 @@
     {
       "start": 4757,
       "end": 4805,
-      "title": "Just got back from LA",
+      "title": "B*tch on my d*ck",
       "track": 2,
       "note": "'Otis Redding record' bit (YouTube 1:24:20-1:25:00)"
     },
     {
       "start": 4881.5,
       "end": 4933.3,
-      "title": "Peel tomatoes",
+      "title": "Peel tuhmatuhs",
       "track": 3,
       "note": "'Have you ever had a dream' Spotify bit (YouTube 1:26:25-1:27:05)"
     }
@@ -62,8 +62,24 @@
       "start": 219.8,
       "end": 255.4,
       "title": "Little Elf",
-      "track": 8,
+      "track": 7,
       "note": "A cappella elf rap ('I'm a little elf working late night shift'); not caught by find (no backing music)"
+    }
+  ],
+  "ep232": [
+    {
+      "start": 485.1,
+      "end": 523.8,
+      "title": "Mrs. Claus",
+      "track": 8,
+      "note": "'Drop a beat for him, Eric' -> rap over Eric's beatbox ('Mrs. Claus making it rain... slide into her hole'); not caught by find (no backing music)"
+    },
+    {
+      "start": 4672,
+      "end": 4715,
+      "title": "Christmas Bells",
+      "track": 5,
+      "note": "A cappella 'final segment' at the end of the episode, Miles singing the Christmas bells jingle (the cold open plays the actual recording, which isn't Miles); not caught by find (no backing music)"
     }
   ]
 }
